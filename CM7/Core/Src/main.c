@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "i2c.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -68,7 +69,26 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+#define TMP102_ADDR      (0x49U << 1)
+#define TMP102_REG_TEMP  0x00U
 
+static void TMP102_PrintTemperature(void)
+{
+  uint8_t buf[2];
+
+  if (HAL_I2C_Mem_Read(&hi2c1, TMP102_ADDR, TMP102_REG_TEMP,
+                       I2C_MEMADD_SIZE_8BIT, buf, 2, 100) != HAL_OK)
+  {
+    printf("TMP102 read failed\r\n");
+    return;
+  }
+
+  int16_t raw = (int16_t)((buf[0] << 8) | buf[1]) >> 4;  /* 12-bit, signed */
+  int32_t centi = ((int32_t)raw * 625) / 100;            /* 0.0625 C per bit */
+  int32_t mag = (centi < 0) ? -centi : centi;
+
+  printf("Temp: %s%ld.%02ld C\r\n", (centi < 0) ? "-" : "", mag / 100, mag % 100);
+}
 /* USER CODE END 0 */
 
 /**
@@ -135,6 +155,7 @@ Error_Handler();
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -166,6 +187,15 @@ Error_Handler();
 	  HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_1);
 	  printf("tick %lu ms\r\n", HAL_GetTick());
 	  HAL_Delay(1000);
+	  for (uint8_t addr = 0x08; addr < 0x78; addr++)
+	  {
+	    if (HAL_I2C_IsDeviceReady(&hi2c1, addr << 1, 2, 10) == HAL_OK)
+	    {
+	      printf("Found device at 0x%02X\r\n", addr);
+	    }
+	  }
+	  printf("Scan done\r\n");
+	  TMP102_PrintTemperature();
   }
   /* USER CODE END 3 */
 }

@@ -22,7 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -162,8 +162,10 @@ Error_Handler();
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+
 	  HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_1);
-	  HAL_Delay(2000);
+	  printf("tick %lu ms\r\n", HAL_GetTick());
+	  HAL_Delay(1000);
   }
   /* USER CODE END 3 */
 }
